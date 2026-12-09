@@ -34,6 +34,7 @@ class HexSelectionSymmetryPlatformTest : BasePlatformTestCase() {
             val g = img.createGraphics()
             surface.paint(g)
             g.dispose()
+            assertEquals("Default bytes-per-row must honor 16 B/row setting", 16, canvas.effectiveBytesPerRow)
 
             fun snapshotInspector(): List<Pair<String, String>> =
                 (0 until inspectorTable.rowCount).map { r ->

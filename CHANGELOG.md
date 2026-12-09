@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-09
+
+### Fixed
+- Fixed bytes-per-row toolbar selector resetting to 8 B/row on editor open due to identical initial placeholder items and model-replacement event firing (`HexEditorView`).
+- Fixed `HexBinaryDiffTool` fallback reading for virtual, non-local, and document-backed `DiffContent` inputs (such as VFS/Temp/JAR entries).
+- Added 1440x900 light and dark Marketplace screenshots in `screenshots/`.
+
+### 中文修复说明
+- 修复打开文件时工具栏“每行字节数”下拉框因占位项相同及模型重建事件导致默认退回 `8 字节/行` 的问题，确保严格按设置默认显示 `16 字节/行`。
+- 修复二进制 Diff 对比器对非本地文件（虚拟文件 / 内存文档 / JAR 内条目）的读取回退逻辑。
+- 新增 4 张 `1440×900` 明暗主题高清展示截图至 `screenshots/`。
+
 ## [1.0.1] - 2026-12-09
 
 ### Added

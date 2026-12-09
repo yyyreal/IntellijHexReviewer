@@ -6,10 +6,13 @@ import com.hexreviewer.hexeditor.ui.PillBadgeLabel
 import com.intellij.diff.DiffContext
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.contents.DiffContent
+import com.intellij.diff.contents.DocumentContent
 import com.intellij.diff.contents.FileContent
 import com.intellij.diff.requests.ContentDiffRequest
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.JBColor
 import com.intellij.ui.JBSplitter
 import com.intellij.ui.components.JBLabel
@@ -191,25 +194,38 @@ class HexBinaryDiffViewer(
     }
 
     private fun readContentBytes(content: DiffContent): ByteArray {
+        val maxBytes = 2 * 1024 * 1024
         return try {
-            if (content is FileContent && content.file.isInLocalFileSystem) {
-                val p = Path.of(content.file.path)
-                val size = Files.size(p)
-                val toRead = minOf(size, 2L * 1024 * 1024).toInt()
-                Files.newInputStream(p).use { input ->
-                    val buf = ByteArray(toRead)
-                    var off = 0
-                    while (off < toRead) {
-                        val n = input.read(buf, off, toRead - off)
-                        if (n <= 0) break
-                        off += n
+            when (content) {
+                is FileContent -> {
+                    val vFile = content.file
+                    if (vFile.fileSystem.protocol == LocalFileSystem.PROTOCOL && vFile.isInLocalFileSystem) {
+                        val p = runCatching { Path.of(vFile.path) }.getOrNull()
+                        if (p != null && Files.isRegularFile(p)) {
+                            val size = Files.size(p)
+                            val toRead = minOf(size, maxBytes.toLong()).toInt()
+                            return Files.newInputStream(p).use { input ->
+                                val buf = ByteArray(toRead)
+                                var off = 0
+                                while (off < toRead) {
+                                    val n = input.read(buf, off, toRead - off)
+                                    if (n <= 0) break
+                                    off += n
+                                }
+                                if (off == toRead) buf else buf.copyOf(off)
+                            }
+                        }
                     }
-                    if (off == toRead) buf else buf.copyOf(off)
+                    ReadAction.compute<ByteArray, IOException> {
+                        vFile.inputStream.use { it.readNBytes(maxBytes) }
+                    }
                 }
-            } else if (content is FileContent) {
-                content.file.inputStream.use { it.readNBytes(2 * 1024 * 1024) }
-            } else {
-                ByteArray(0)
+                is DocumentContent -> {
+                    val text = ReadAction.compute<String, RuntimeException> { content.document.text }
+                    val raw = text.toByteArray(Charsets.UTF_8)
+                    if (raw.size <= maxBytes) raw else raw.copyOf(maxBytes)
+                }
+                else -> ByteArray(0)
             }
         } catch (_: IOException) {
             ByteArray(0)

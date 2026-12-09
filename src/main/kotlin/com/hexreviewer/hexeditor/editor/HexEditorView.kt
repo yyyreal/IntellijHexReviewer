@@ -97,7 +97,8 @@ class HexEditorView(
 
     // Toolbar controls
     private val formatBadge = PillBadgeLabel("")
-    private val bprCombo = ComboBox(arrayOf("", "", "", "")).apply { isFocusable = false }
+    private val bprCombo = ComboBox(arrayOf("8", "16", "32", "Auto")).apply { isFocusable = false }
+    private var refreshingBprModel = false
     private val gotoBtn = JButton("", AllIcons.Actions.Forward).apply { isFocusable = false }
     private val findBtn = JButton("", AllIcons.Actions.Find).apply { isFocusable = false }
     private val copyAsBtn = JButton("", AllIcons.Actions.Copy).apply { isFocusable = false }
@@ -261,6 +262,7 @@ class HexEditorView(
             else -> 1
         }
         bprCombo.addActionListener {
+            if (refreshingBprModel) return@addActionListener
             canvas.configuredBytesPerRow = when (bprCombo.selectedIndex) {
                 0 -> 8
                 2 -> 32
@@ -350,15 +352,20 @@ class HexEditorView(
         formatBadge.toolTipText = HexBundle.message("toolbar.format.tooltip")
 
         val bprIdx = bprCombo.selectedIndex.coerceIn(0, 3)
-        bprCombo.model = DefaultComboBoxModel(
-            arrayOf(
-                HexBundle.message("toolbar.bpr.8"),
-                HexBundle.message("toolbar.bpr.16"),
-                HexBundle.message("toolbar.bpr.32"),
-                HexBundle.message("toolbar.bpr.auto")
+        refreshingBprModel = true
+        try {
+            bprCombo.model = DefaultComboBoxModel(
+                arrayOf(
+                    HexBundle.message("toolbar.bpr.8"),
+                    HexBundle.message("toolbar.bpr.16"),
+                    HexBundle.message("toolbar.bpr.32"),
+                    HexBundle.message("toolbar.bpr.auto")
+                )
             )
-        )
-        bprCombo.selectedIndex = bprIdx
+            bprCombo.selectedIndex = bprIdx
+        } finally {
+            refreshingBprModel = false
+        }
 
         gotoBtn.text = HexBundle.message("toolbar.goto")
         gotoBtn.toolTipText = HexBundle.message("toolbar.goto.tooltip")
