@@ -1,0 +1,11 @@
+.gradle/
+.intellijPlatform/
+.idea/
+.kotlin/
+build/
+out/
+*.iml
+*.log
+*.hprof
+.DS_Store
+Thumbs.db

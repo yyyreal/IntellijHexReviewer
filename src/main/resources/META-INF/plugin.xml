@@ -1,0 +1,78 @@
+<idea-plugin>
+    <id>com.hexreviewer.hexeditor</id>
+    <name>Modern Hex Editor</name>
+    <vendor>Yangyang Real</vendor>
+    <description><![CDATA[
+        <p><b>Modern Hex Editor</b> is a fast, full-featured binary viewer and editor built for JetBrains IDEs with a modern New UI / Islands aesthetic and native English &amp; Simplified Chinese localization.</p>
+
+        <h3>Key Highlights</h3>
+        <ul>
+            <li><b>64-bit Streaming Virtual Scrolling</b>: Open and scroll effortlessly from small payloads to multi-GB+ binaries via <code>FileChannel</code> and adaptive chunk caching without loading the entire file into memory.</li>
+            <li><b>Modern Islands UI &amp; Bilingual Switch</b>: Theme-aware Light/Dark colors, semantic byte coloring, sticky headers, 8/16/32/Auto bytes-per-row, ASCII/UTF-8/Latin-1/UTF-16LE views, and live <b>EN / 中文</b> switching.</li>
+            <li><b>Full Inline Editing &amp; Native IDE Undo/Redo</b>: Nibble-accurate Hex &amp; ASCII editing in <b>OVR</b> and <b>INS</b> modes, constant-memory piece-table integrated with IDE <code>UndoManager</code> (<code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code>), transactional saves, and 3-way external conflict detection.</li>
+            <li><b>Fast Search &amp; Replace (<code>Ctrl+F</code>)</b>: Supports hex patterns with byte/nibble wildcards (<code>FF ?? CD</code>, <code>F?</code>), ASCII, UTF-8, and UTF-16 LE/BE with background progress and cancellation.</li>
+            <li><b>Real-Time Data Inspector</b>: Mutually highlighted <b>Little Endian / Big Endian</b> toggle, symmetric block inspection, and 15+ decoded types (Binary, Octal, Int/UInt 8–64, Float 32/64, Unix Time32, ASCII, UTF-8/16, ULEB128/SLEB128) with double-click inline editing.</li>
+            <li><b>String Discovery &amp; Persistent Bookmarks (<code>Ctrl+B</code>)</b>: Multi-encoding background string scanner and per-project color-tagged byte-range bookmarks with auto-saving notes.</li>
+            <li><b>10 Built-in Binary Structure Parsers</b>: Integrated into the IDE <b>Structure</b> tool window with canvas highlights for <b>PNG</b>, <b>ZIP/JAR/APK</b>, <b>Java .class</b>, <b>PE (.exe/.dll)</b>, <b>ELF</b>, <b>Mach-O/Fat</b>, <b>PDF</b>, <b>WebAssembly (.wasm)</b>, <b>ISO 9660</b>, and <b>Windows Minidump (.dmp)</b>.</li>
+            <li><b>Binary Compare &amp; Developer Export</b>: Two-pane synchronized Diff viewer plus Copy As C/Java/Kotlin/Python/Go arrays, Hex Dump, Base64, and validated paste preview.</li>
+        </ul>
+
+        <h3>中文介绍与核心亮点</h3>
+        <p><b>Modern Hex Editor</b> 是一款专为 JetBrains IDE 打造的现代化高性能十六进制编辑器，原生融入 New UI / Islands 视觉风格并完整支持简体中文与英文即时切换。</p>
+        <ul>
+            <li><b>超大文件秒开与虚拟滚动</b>：基于 64 位 <code>FileChannel</code> 分片缓存与后台预读引擎，轻松浏览与编辑字节级至数 GB+ 大文件。</li>
+            <li><b>现代化双栏视图与双语界面</b>：自适应明暗主题、语义字节着色、固定表头、8/16/32/自动列宽、ASCII/UTF-8/Latin-1/UTF-16LE 文本解码，支持工具栏一键切换 <b>中文 / EN</b>。</li>
+            <li><b>完整内联编辑与 IDE 原生撤销栈</b>：支持覆盖（OVR）/插入（INS）双模式编辑，轻量增量片表对接 IDE 原生 <code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code> 撤销重做、原子事务保存与外部修改三方冲突检测。</li>
+            <li><b>高速查找替换（<code>Ctrl+F</code>）</b>：支持带通配符的十六进制（<code>FF ?? CD</code>、<code>F?</code>）以及 ASCII / UTF-8 / UTF-16 LE/BE 流式搜索与批量替换。</li>
+            <li><b>实时数据解析器与对称选区分析</b>：小端序（LE）/ 大端序（BE）互斥高亮切换，双向拖动选区解析结果完全一致，支持 15+ 种数据类型解析与双击直接回写。</li>
+            <li><b>字符串扫描与持久化书签（<code>Ctrl+B</code>）</b>：后台多线程提取多编码字符串并跳转，支持工程级彩色书签与自动保存备注。</li>
+            <li><b>内置 10 种二进制格式结构树</b>：在 IDE <b>Structure</b> 工具窗口解析并高亮 PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660 与 Windows Minidump。</li>
+            <li><b>双窗格二进制对比与开发者导出</b>：支持 Diff 对齐差异视图，以及 C/Java/Kotlin/Python/Go 数组、Hex Dump、Base64 导出与粘贴预览确认。</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <resource-bundle>messages.HexBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType
+                name="HexExecutable"
+                implementationClass="com.hexreviewer.hexeditor.filetype.HexExecutableFileType"
+                fieldName="INSTANCE"
+                extensions="exe;dll;so;dylib;obj;o;elf;macho;sys;ocx;scr;wasm;efi;ko"/>
+        <fileType
+                name="HexBinaryData"
+                implementationClass="com.hexreviewer.hexeditor.filetype.HexBinaryDataFileType"
+                fieldName="INSTANCE"
+                extensions="bin;iso;img;rom;fw;firmware;dmp;dump"/>
+
+        <fileEditorProvider implementation="com.hexreviewer.hexeditor.editor.HexFileEditorProvider"/>
+        <fileEditorProvider implementation="com.hexreviewer.hexeditor.editor.HexSecondaryFileEditorProvider"/>
+
+        <diff.DiffTool implementation="com.hexreviewer.hexeditor.diff.HexBinaryDiffTool" order="first"/>
+
+        <applicationService serviceImplementation="com.hexreviewer.hexeditor.settings.HexEditorSettings"/>
+        <projectService serviceImplementation="com.hexreviewer.hexeditor.bookmarks.HexBookmarkService"/>
+
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.hexreviewer.hexeditor.settings.HexEditorConfigurable"
+                id="com.hexreviewer.hexeditor.settings"
+                key="configurable.hexeditor.displayName"
+                bundle="messages.HexBundle"/>
+
+        <notificationGroup id="Modern Hex Editor" displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <action id="com.hexreviewer.hexeditor.OpenInHexEditorAction"
+                class="com.hexreviewer.hexeditor.actions.OpenInHexEditorAction"
+                icon="/icons/hex_file.svg">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="FileOpenGroup" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

@@ -1,0 +1,51 @@
+# Modern Hex Editor (`IntellijHexReviewer`)
+
+**Developer / 开发者:** Yangyang Real  
+**Current Version / 当前版本:** `1.0.0` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
+**Supported IDEs / 兼容 IDE:** JetBrains IDEs `2025.1+` (IntelliJ IDEA, CLion, PyCharm, Rider, GoLand, WebStorm, RustRover, Android Studio)
+
+---
+
+## English Overview
+
+**Modern Hex Editor** is a modern, high-performance binary editor and structure inspector designed to blend natively into JetBrains New UI / Islands themes while opening multi-GB files instantaneously.
+
+### Key Highlights
+- **Unlimited File Size Virtual Scrolling**: 64-bit `FileChannel` + adaptive chunk cache + background prefetching handles files from bytes to multi-GB+ without loading full contents into memory.
+- **Modern JetBrains Islands UI & Bilingual Switch (`EN / 中文`)**: Theme-aware light/dark colors, semantic byte coloring, sticky headers, 8/16/32/Auto bytes-per-row, ASCII/UTF-8/Latin-1/UTF-16LE views, and instant switching via toolbar or **Settings | Tools | Hex Editor**.
+- **Full Inline Editing & Native IDE Undo/Redo**: Nibble-accurate Hex & ASCII editing in **OVR** and **INS** modes, layout-independent hex input, constant-memory piece-table integrated with IDE `UndoManager` (`Ctrl+Z` / `Ctrl+Shift+Z`), atomic transactional saves, read-only prompt, and 3-way external file conflict resolution.
+- **Fast Search & Replace (`Ctrl+F`, `F3` / `Shift+F3`)**: Hex with byte/nibble wildcards (`FF ?? CD`, `F?`), ASCII, UTF-8, and UTF-16 LE/BE powered by a streaming Boyer-Moore-Horspool search engine.
+- **Symmetric Real-Time Data Inspector**: Mutually highlighted **Little Endian (LE) / Big Endian (BE)** switch, symmetric block inspection regardless of drag direction, 15+ types (Binary, Octal, Int/UInt 8–64, Float 32/64, Unix Time32, ASCII, UTF-8/16, ULEB128/SLEB128), and double-click inline value editing.
+- **String Discovery & Persistent Bookmarks (`Ctrl+B`)**: Cancelable multi-encoding string scanner and color-tagged project bookmarks (`modernHexEditorBookmarks.xml`) with auto-saving notes.
+- **10 Built-in Binary Structure Parsers**: Integrated into the IDE **Structure** tool window with canvas highlights for **PNG**, **ZIP/JAR/APK**, **Java `.class`**, **PE (`.exe`/`.dll`)**, **ELF**, **Mach-O / Fat**, **PDF**, **WebAssembly (`.wasm`)**, **ISO 9660**, and **Windows Minidump (`.dmp`)**.
+- **Two-Pane Binary Compare & Developer Export**: Synchronized Diff view + Copy As C, Java, Kotlin, Python, Go arrays, Hex Dump, Base64, and validated paste preview.
+
+---
+
+## 中文介绍
+
+**Modern Hex Editor** 是一款专为 JetBrains IDE 打造的现代化、高性能十六进制编辑器与二进制结构分析插件，原生适配 JetBrains New UI / Islands 视觉风格，并内置简体中文与英文实时切换。
+
+### 核心亮点功能
+- **超大文件秒开与 64 位虚拟滚动**：基于 `FileChannel` 分片缓存与后台预读引擎，零内存压力流畅浏览和编辑从数字节到数 GB+ 的大型二进制文件。
+- **现代化双栏画布与中英实时切换**：明暗主题自适应、语义字节着色、固定表头、支持 `8 / 16 / 32 / 自适应` 每行字节数以及 `ASCII / UTF-8 / Latin-1 / UTF-16LE` 解码列，工具栏点击 `中文 / EN` 即时切换全界面语言。
+- **完整内联编辑与 IDE 原生撤销栈**：支持覆盖（OVR）与插入（INS）双模式编辑、物理键码输入（不依赖系统输入法布局）、增量片表完美对接 IDE 原生 `Ctrl+Z` / `Ctrl+Shift+Z`、`Ctrl+S` 原子保存与外部修改三方冲突处理。
+- **高速查找替换（`Ctrl+F`）**：支持字节与半字节通配符（如 `FF ?? CD`、`F?`）及 ASCII / UTF-8 / UTF-16 LE/BE 后台流式搜索与批量替换。
+- **实时数据解析器（对称选区 & 互斥端序高亮）**：`小端序 (LE)` / `大端序 (BE)` 分段互斥高亮切换，鼠标左向右或右向左拖动均按选区起始偏移对称解码，支持 15+ 种数据类型与双击原地修改回写。
+- **字符串扫描与持久化书签（`Ctrl+B`）**：异步扫描多编码字符串并一键定位，支持彩色命名书签与备注自动保存。
+- **内置 10 种二进制格式结构树**：接入 IDE **Structure** 工具窗口并在画布高亮标注 **PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660、Windows Minidump**。
+- **双窗格二进制对比与代码级复制**：提供基于 Myers 对齐的 Diff 对比工具，并支持导出为 C/Java/Kotlin/Python/Go 数组、Hex Dump、Base64 及安全粘贴预览。
+
+---
+
+## Build, Verify & Release / 构建、校验与发布
+
+```powershell
+# Run tests, descriptor & structure validation, binary verifier, and build ZIP
+.\gradlew.bat test verifyPluginProjectConfiguration verifyPluginStructure verifyPlugin buildPlugin --no-watch-fs
+
+# Sign & publish (requires CERTIFICATE_CHAIN / PRIVATE_KEY / PUBLISH_TOKEN env vars)
+.\gradlew.bat signPlugin publishPlugin --no-watch-fs
+```
+
+Local installation from disk: **Settings | Plugins | ⚙ | Install Plugin from Disk...** -> `build/distributions/IntellijHexReviewer-1.0.0.zip`.
