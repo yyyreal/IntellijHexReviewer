@@ -1,7 +1,8 @@
 # Modern Hex Editor (`IntellijHexReviewer`)
 
 **Developer / 开发者:** Yangyang Real  
-**Current Version / 当前版本:** `1.0.0` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
+**Current Version / 当前版本:** `1.0.1` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
+**License / 开源协议:** [Apache License 2.0](LICENSE) (with [NOTICE](NOTICE))  
 **Supported IDEs / 兼容 IDE:** JetBrains IDEs `2025.1+` (IntelliJ IDEA, CLion, PyCharm, Rider, GoLand, WebStorm, RustRover, Android Studio)
 
 ---
@@ -48,4 +49,11 @@
 .\gradlew.bat signPlugin publishPlugin --no-watch-fs
 ```
 
-Local installation from disk: **Settings | Plugins | ⚙ | Install Plugin from Disk...** -> `build/distributions/IntellijHexReviewer-1.0.0.zip`.
+Local installation from disk: **Settings | Plugins | ⚙ | Install Plugin from Disk...** -> `build/distributions/IntellijHexReviewer-1.0.1.zip`.
+
+---
+
+## License / 开源协议
+
+Licensed under the [Apache License, Version 2.0](LICENSE).  
+Any redistribution or derivative work (free or commercial) must comply with the license terms and retain the attribution in [NOTICE](NOTICE): **Originally developed by Yangyang Real**.

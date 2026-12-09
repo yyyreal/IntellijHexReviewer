@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-09
+
+### Added
+- Added **Apache License 2.0** (`LICENSE`) and mandatory attribution `NOTICE` ("Originally developed by Yangyang Real").
+- Bundled `META-INF/LICENSE` and `META-INF/NOTICE` directly inside the distributed plugin JAR/ZIP archive and updated plugin description and README licensing terms.
+
+### 中文更新说明
+- 正式添加 `Apache License 2.0` 开源协议（`LICENSE`）与版权归属说明文件（`NOTICE`，保留“Originally developed by Yangyang Real”原始署名要求），并将协议与署名文件自动打包进插件发布包 `META-INF/`。
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

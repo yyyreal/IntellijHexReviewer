@@ -164,6 +164,12 @@ fun renderChangelogHtml(markdown: String, targetVersion: String): String {
     return sb.toString().ifBlank { "<p>Release ${escapeHtml(targetVersion)}</p>" }
 }
 
+tasks.jar {
+    into("META-INF") {
+        from(layout.projectDirectory.file("LICENSE"), layout.projectDirectory.file("NOTICE"))
+    }
+}
+
 tasks.test {
     useJUnit()
 }

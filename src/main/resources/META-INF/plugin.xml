@@ -16,6 +16,7 @@
             <li><b>10 Built-in Binary Structure Parsers</b>: Integrated into the IDE <b>Structure</b> tool window with canvas highlights for <b>PNG</b>, <b>ZIP/JAR/APK</b>, <b>Java .class</b>, <b>PE (.exe/.dll)</b>, <b>ELF</b>, <b>Mach-O/Fat</b>, <b>PDF</b>, <b>WebAssembly (.wasm)</b>, <b>ISO 9660</b>, and <b>Windows Minidump (.dmp)</b>.</li>
             <li><b>Binary Compare &amp; Developer Export</b>: Two-pane synchronized Diff viewer plus Copy As C/Java/Kotlin/Python/Go arrays, Hex Dump, Base64, and validated paste preview.</li>
         </ul>
+        <p><i>Licensed under Apache License 2.0 (see bundled <code>META-INF/NOTICE</code>; original attribution: Yangyang Real).</i></p>
 
         <h3>中文介绍与核心亮点</h3>
         <p><b>Modern Hex Editor</b> 是一款专为 JetBrains IDE 打造的现代化高性能十六进制编辑器，原生融入 New UI / Islands 视觉风格并完整支持简体中文与英文即时切换。</p>
@@ -29,6 +30,7 @@
             <li><b>内置 10 种二进制格式结构树</b>：在 IDE <b>Structure</b> 工具窗口解析并高亮 PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660 与 Windows Minidump。</li>
             <li><b>双窗格二进制对比与开发者导出</b>：支持 Diff 对齐差异视图，以及 C/Java/Kotlin/Python/Go 数组、Hex Dump、Base64 导出与粘贴预览确认。</li>
         </ul>
+        <p><i>开源协议：Apache License 2.0（请保留 <code>NOTICE</code> 中原始开发者 Yangyang Real 的版权与署名声明）。</i></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
