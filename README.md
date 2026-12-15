@@ -1,5 +1,11 @@
 # Modern Hex Editor (`IntellijHexReviewer`)
 
+[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/37190.svg?label=JetBrains%20Marketplace&logo=jetbrains)](https://plugins.jetbrains.com/plugin/37190)
+[![Downloads](https://img.shields.io/jetbrains/plugin/d/37190.svg?label=Downloads)](https://plugins.jetbrains.com/plugin/37190)
+[![Rating](https://img.shields.io/jetbrains/plugin/r/rating/37190.svg?label=Rating)](https://plugins.jetbrains.com/plugin/37190)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
+**JetBrains Marketplace / 插件商店主页:** [Get Modern Hex Editor from JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37190)  
 **Developer / 开发者:** Yangyang Real  
 **Current Version / 当前版本:** `1.1.0` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
 **License / 开源协议:** [Apache License 2.0](LICENSE) (with [NOTICE](NOTICE))  
@@ -36,6 +42,38 @@
 - **字符串扫描与持久化书签（`Ctrl+B`）**：异步扫描多编码字符串并一键定位，支持彩色命名书签与备注自动保存。
 - **内置 10 种二进制格式结构树**：支持在插件右侧内置 **结构** 页签（点击左上角格式胶囊一键直达）或 IDE **Structure** 工具窗口（`Alt+7`）中实时筛选浏览并在画布高亮标注 **PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660、Windows Minidump**。
 - **双窗格二进制对比与代码级复制**：提供基于 Myers 对齐的 Diff 对比工具，并支持导出为 C/Java/Kotlin/Python/Go 数组、Hex Dump、Base64 及安全粘贴预览。
+
+---
+
+## Installation & Marketplace Widget / 安装与网页推荐嵌入
+
+- **JetBrains Marketplace (Recommended / 推荐)**:  
+  Open **Settings | Plugins | Marketplace**, search for **Modern Hex Editor**, and click **Install**, or visit the [JetBrains Marketplace Plugin Page](https://plugins.jetbrains.com/plugin/37190).
+
+<details>
+<summary>Embed on Your Blog or Docs Site / 在个人网站或文档中嵌入官方推荐卡片与安装按钮 (HTML)</summary>
+
+> Note: GitHub strips `<script>` and `<iframe>` tags in `README.md` for security, so GitHub uses the live Marketplace badges at the top. On your own website/blog/docs page, paste either snippet below:
+
+**Embeddable Plugin Card / 插件推荐卡片:**
+```html
+<div id="modern-hex-editor-card"></div>
+<script src="https://plugins.jetbrains.com/assets/scripts/mp-widget.js"></script>
+<script>
+  MarketplaceWidget.setupMarketplaceWidget('card', 37190, "#modern-hex-editor-card");
+</script>
+```
+
+**Embeddable "Install Plugin" Button / 安装按钮:**
+```html
+<div id="modern-hex-editor-install"></div>
+<script src="https://plugins.jetbrains.com/assets/scripts/mp-widget.js"></script>
+<script>
+  MarketplaceWidget.setupMarketplaceWidget('install', 37190, "#modern-hex-editor-install");
+</script>
+```
+
+</details>
 
 ---
 
