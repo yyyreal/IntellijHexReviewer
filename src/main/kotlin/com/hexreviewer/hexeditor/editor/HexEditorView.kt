@@ -39,18 +39,22 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.LowMemoryWatcher
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.vfs.ReadonlyStatusHandler
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
 import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
+import com.intellij.openapi.wm.ToolWindowId
+import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.ui.JBSplitter
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
 import java.awt.*
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
+import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
@@ -72,7 +76,7 @@ class HexEditorView(
         onReplaceOne = { txt, mode -> replaceCurrentMatch(txt, mode) },
         onClose = { canvas.focusCanvas() }
     )
-    private val sidePanel = HexSidePanel(
+    internal val sidePanel = HexSidePanel(
         onJumpToRange = { off, len ->
             canvas.selectRange(off, len, scrollIntoView = true)
             canvas.focusCanvas()
@@ -82,7 +86,12 @@ class HexEditorView(
         onCancelStringScan = { cancelStringScan() },
         onAddBookmark = { promptAddBookmark() },
         onUpdateBookmark = { bm -> updateBookmark(bm) },
-        onDeleteBookmark = { id -> deleteBookmark(id) }
+        onDeleteBookmark = { id -> deleteBookmark(id) },
+        onJumpToStructure = { off, len ->
+            canvas.highlightStructureRange(off, len)
+            canvas.focusCanvas()
+        },
+        onOpenIdeStructureWindow = { openIdeStructureToolWindow() }
     )
     private val statusBar = HexStatusBar(
         onToggleMode = {
@@ -96,7 +105,7 @@ class HexEditorView(
     }
 
     // Toolbar controls
-    private val formatBadge = PillBadgeLabel("")
+    internal val formatBadge = PillBadgeLabel("")
     private val bprCombo = ComboBox(arrayOf("8", "16", "32", "Auto")).apply { isFocusable = false }
     private var refreshingBprModel = false
     private val gotoBtn = JButton("", AllIcons.Actions.Forward).apply { isFocusable = false }
@@ -117,7 +126,7 @@ class HexEditorView(
     }
     private val langBtn = JButton("").apply {
         isFocusable = false
-        font = JBUI.Fonts.smallFont().asBold()
+        font = ModernHexTheme.ideSmallFont(bold = true)
     }
     private val settingsBtn = JButton(AllIcons.General.Settings).apply { isFocusable = false }
 
@@ -253,6 +262,14 @@ class HexEditorView(
         val left = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), 0)).apply { isOpaque = false }
         val right = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(6), 0)).apply { isOpaque = false }
 
+        formatBadge.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        formatBadge.addMouseListener(object : MouseAdapter() {
+            override fun mouseClicked(e: MouseEvent) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    openStructureTab()
+                }
+            }
+        })
         left.add(formatBadge)
 
         bprCombo.selectedIndex = when (HexEditorSettings.getInstance().state.bytesPerRow) {
@@ -288,7 +305,7 @@ class HexEditorView(
 
         gotoBtn.addActionListener { showGoToOffsetDialog() }
         findBtn.addActionListener { openSearchBar() }
-        copyAsBtn.addActionListener { showCopyAsMenu(copyAsBtn, 0, copyAsBtn.height) }
+        copyAsBtn.addActionListener { showCopyAsMenu(copyAsBtn) }
         bmBtn.addActionListener { promptAddBookmark() }
 
         structToggleBtn.addActionListener {
@@ -323,23 +340,29 @@ class HexEditorView(
         return bar
     }
 
-    private fun showLanguageSwitchMenu() {
-        val menu = JPopupMenu()
+    internal fun buildLanguageSwitchMenuItems(): List<ModernHexMenuItem> {
         val settings = HexEditorSettings.getInstance().state
         val current = UiLanguage.fromCode(settings.uiLanguage)
         val items = listOf(
-            UiLanguage.AUTO to HexBundle.message("settings.language.auto"),
-            UiLanguage.ZH_CN to HexBundle.message("settings.language.zh"),
-            UiLanguage.EN to HexBundle.message("settings.language.en")
+            Triple(UiLanguage.AUTO, HexBundle.message("settings.language.auto"), "IDE"),
+            Triple(UiLanguage.ZH_CN, HexBundle.message("settings.language.zh"), "中文"),
+            Triple(UiLanguage.EN, HexBundle.message("settings.language.en"), "EN")
         )
-        for ((lang, label) in items) {
-            val prefix = if (lang == current) "✓ " else "   "
-            menu.add(prefix + label).addActionListener {
-                settings.uiLanguage = lang.code
-                HexBundle.notifyLanguageChanged()
-            }
+        return items.map { (lang, label, tag) ->
+            ModernHexMenuItem(
+                text = label,
+                hint = tag,
+                checked = (lang == current),
+                onAction = {
+                    settings.uiLanguage = lang.code
+                    HexBundle.notifyLanguageChanged()
+                }
+            )
         }
-        menu.show(langBtn, 0, langBtn.height)
+    }
+
+    private fun showLanguageSwitchMenu() {
+        ModernHexPopupMenu.showBelow(project, langBtn, buildLanguageSwitchMenuItems())
     }
 
     fun refreshLocalizedTexts() {
@@ -382,6 +405,7 @@ class HexEditorView(
         sideDrawerToggleBtn.text = HexBundle.message("toolbar.inspector")
         sideDrawerToggleBtn.toolTipText = HexBundle.message("toolbar.inspector.tooltip")
         langBtn.text = if (HexBundle.isChinese()) "中文" else "EN"
+        langBtn.font = ModernHexTheme.fontForText(langBtn.text, ModernHexTheme.ideSmallFont(bold = true), bold = true)
         langBtn.toolTipText = HexBundle.message("toolbar.lang.tooltip")
         settingsBtn.toolTipText = HexBundle.message("toolbar.settings.tooltip")
 
@@ -977,6 +1001,20 @@ class HexEditorView(
         sidePanel.setBookmarks(list)
     }
 
+    internal fun openStructureTab() {
+        sideDrawerToggleBtn.isSelected = true
+        if (splitter.secondComponent !== sidePanel) {
+            splitter.secondComponent = sidePanel
+            splitter.revalidate()
+        }
+        sidePanel.selectTab(HexSidePanel.Tab.STRUCTURE)
+    }
+
+    private fun openIdeStructureToolWindow() {
+        val tw = ToolWindowManager.getInstance(project).getToolWindow(ToolWindowId.STRUCTURE_VIEW)
+        tw?.activate(null)
+    }
+
     private fun parseStructureAsync() {
         bgExecutor.execute {
             val root = BinaryStructureParserRegistry.parse(document, virtualFile.name)
@@ -985,6 +1023,7 @@ class HexEditorView(
                 if (disposed) return@invokeLater
                 parsedStructure = root
                 canvas.setStructureRanges(ranges)
+                sidePanel.setStructureRoot(root)
                 structureListeners.forEach { it.run() }
                 if (root != null) {
                     formatBadge.updateStyle(
@@ -1013,36 +1052,99 @@ class HexEditorView(
         }
     }
 
-    private fun showCopyAsMenu(invoker: Component, x: Int, y: Int) {
-        val menu = JPopupMenu()
-        for (fmt in CopyFormat.entries) {
-            menu.add(fmt.displayLabel()).addActionListener { copySelectionAs(fmt) }
+    internal fun buildCopyAsMenuItems(): List<ModernHexMenuItem> {
+        return CopyFormat.entries.map { fmt ->
+            val icon = when (fmt) {
+                CopyFormat.HEX_SPACED, CopyFormat.HEX_COMPACT, CopyFormat.HEX_DUMP -> HexIcons.HEX_DATA
+                CopyFormat.C_ARRAY, CopyFormat.JAVA_ARRAY, CopyFormat.KOTLIN_ARRAY,
+                CopyFormat.PYTHON_BYTES, CopyFormat.GO_SLICE -> AllIcons.FileTypes.Any_type
+                CopyFormat.BASE64, CopyFormat.TEXT_ASCII, CopyFormat.TEXT_UTF8 -> AllIcons.FileTypes.Text
+            }
+            ModernHexMenuItem(
+                text = fmt.displayLabel(),
+                icon = icon,
+                separatorAbove = (fmt == CopyFormat.C_ARRAY || fmt == CopyFormat.BASE64),
+                onAction = { copySelectionAs(fmt) }
+            )
         }
-        menu.show(invoker, x, y)
+    }
+
+    internal fun buildCanvasContextMenuItems(): List<ModernHexMenuItem> {
+        fun shortcut(key: String, shift: Boolean = false): String {
+            return if (SystemInfo.isMac) {
+                if (shift) "⇧⌘$key" else "⌘$key"
+            } else {
+                if (shift) "Ctrl+Shift+$key" else "Ctrl+$key"
+            }
+        }
+        return listOf(
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.copy"),
+                icon = AllIcons.Actions.Copy,
+                hint = shortcut("C"),
+                onAction = {
+                    val fmt = if (canvas.activePane == ActivePane.ASCII) CopyFormat.TEXT_ASCII else CopyFormat.HEX_SPACED
+                    copySelectionAs(fmt)
+                }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.copyAs"),
+                icon = AllIcons.Actions.Copy,
+                subItems = buildCopyAsMenuItems()
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.pasteHex"),
+                icon = AllIcons.Actions.MenuPaste,
+                hint = shortcut("V"),
+                separatorAbove = true,
+                onAction = { pasteFromClipboard(true) }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.pasteText"),
+                icon = AllIcons.Actions.MenuPaste,
+                hint = shortcut("V", shift = true),
+                onAction = { pasteFromClipboard(false) }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.goto"),
+                icon = AllIcons.Actions.Forward,
+                hint = shortcut("G"),
+                separatorAbove = true,
+                onAction = { showGoToOffsetDialog() }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.find"),
+                icon = AllIcons.Actions.Find,
+                hint = shortcut("F"),
+                onAction = { openSearchBar() }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.addBookmark"),
+                icon = AllIcons.Nodes.Bookmark,
+                hint = shortcut("B"),
+                onAction = { promptAddBookmark() }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.fillSelection"),
+                icon = AllIcons.Actions.Edit,
+                separatorAbove = true,
+                onAction = { fillSelectionWithByte() }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("menu.selectAll"),
+                icon = AllIcons.Actions.Selectall,
+                hint = shortcut("A"),
+                onAction = { canvas.selectAll() }
+            )
+        )
+    }
+
+    private fun showCopyAsMenu(invoker: Component) {
+        ModernHexPopupMenu.showBelow(project, invoker, buildCopyAsMenuItems())
     }
 
     private fun showCanvasContextMenu(e: MouseEvent) {
-        val menu = JPopupMenu()
-        menu.add(HexBundle.message("menu.copy")).addActionListener {
-            val fmt = if (canvas.activePane == ActivePane.ASCII) CopyFormat.TEXT_ASCII else CopyFormat.HEX_SPACED
-            copySelectionAs(fmt)
-        }
-        val copyAsSub = JMenu(HexBundle.message("menu.copyAs"))
-        for (fmt in CopyFormat.entries) {
-            copyAsSub.add(fmt.displayLabel()).addActionListener { copySelectionAs(fmt) }
-        }
-        menu.add(copyAsSub)
-        menu.addSeparator()
-        menu.add(HexBundle.message("menu.pasteHex")).addActionListener { pasteFromClipboard(true) }
-        menu.add(HexBundle.message("menu.pasteText")).addActionListener { pasteFromClipboard(false) }
-        menu.addSeparator()
-        menu.add(HexBundle.message("menu.goto")).addActionListener { showGoToOffsetDialog() }
-        menu.add(HexBundle.message("menu.find")).addActionListener { openSearchBar() }
-        menu.add(HexBundle.message("menu.addBookmark")).addActionListener { promptAddBookmark() }
-        menu.addSeparator()
-        menu.add(HexBundle.message("menu.fillSelection")).addActionListener { fillSelectionWithByte() }
-        menu.add(HexBundle.message("menu.selectAll")).addActionListener { canvas.selectAll() }
-        menu.show(e.component, e.x, e.y)
+        ModernHexPopupMenu.showAt(project, e.component, e.x, e.y, buildCanvasContextMenuItems())
     }
 
     private fun fillSelectionWithByte() {

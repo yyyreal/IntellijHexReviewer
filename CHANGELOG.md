@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+- **Embedded Structure Tree & One-Click Format Badge**: Added a built-in **Structure** tab in the right-side drawer with live node search/filtering, expand/collapse controls, canvas range highlighting, and a quick button to open the IDE Structure tool window (`Alt+7`). Clicking the toolbar format pill (e.g., `PNG File`) now expands and switches directly to the Structure tree.
+- **Unified Modern Popup Menus**: Replaced all native Swing `JPopupMenu` instances (toolbar `Copy As`, editor right-click menu & nested `Copy As` submenu, language switcher, Strings menu, and Structure menu) with `ModernHexPopupMenu` styled consistently with `ModernHexTheme` (rounded pill hover states, icons, aligned shortcut hints, and full CJK font fallback).
+
+### Changed
+- **Default Auto Bytes-Per-Row**: Changed the default layout mode from fixed `16 B/row` to `Auto`, with exact multi-tier width calculation (`8 / 16 / 24 / 32`), scroll-offset anchoring during window/drawer resizes, and localized `Auto` display in Settings.
+
+### 中文更新说明
+- **新增内嵌「结构」页签与格式胶囊一键直达**：右侧抽屉新增内置 **结构 (Structure)** 树面板，支持节点实时筛选、全部展开/折叠、点击联动高亮十六进制区间以及一键跳转 IDE 原生结构窗口（`Alt+7`）；点击工具栏左上角格式胶囊（如 `PNG File`）可直接展开并切换到结构树。
+- **全面统一弹出菜单视觉风格**：移除所有原生 Swing `JPopupMenu`，为工具栏 `复制为 (Copy As)`、编辑器右键菜单及子菜单、语言切换、字符串右键菜单与结构树右键菜单统一换装 `ModernHexTheme` 专属风格弹窗（圆角悬停高亮、图标与快捷键对齐、完整中文字体回退）。
+- **每行字节数默认采用「自动宽度 (Auto)」**：打开文件默认按画布实际宽度精确适配 `8 / 16 / 24 / 32` 字节/行，并在缩放窗口或收起侧边栏时自动锚定当前阅读偏移，同时优化设置页显示。
+
 ## [1.0.2] - 2026-12-09
 
 ### Fixed

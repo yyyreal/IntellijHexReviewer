@@ -4,6 +4,7 @@ import com.hexreviewer.hexeditor.i18n.HexBundle
 import com.hexreviewer.hexeditor.i18n.UiLanguage
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.dsl.builder.*
 
 class HexEditorConfigurable : BoundConfigurable(HexBundle.message("configurable.hexeditor.displayName")) {
@@ -39,10 +40,20 @@ class HexEditorConfigurable : BoundConfigurable(HexBundle.message("configurable.
                     .comment(HexBundle.message("settings.language.comment"))
             }
             row(HexBundle.message("settings.bytesPerRow.label")) {
-                comboBox(listOf(8, 16, 32, 0))
+                comboBox(
+                    listOf(0, 8, 16, 32),
+                    SimpleListCellRenderer.create("") { value ->
+                        when (value) {
+                            0 -> HexBundle.message("toolbar.bpr.auto")
+                            8 -> HexBundle.message("toolbar.bpr.8")
+                            32 -> HexBundle.message("toolbar.bpr.32")
+                            else -> HexBundle.message("toolbar.bpr.16")
+                        }
+                    }
+                )
                     .bindItem(
                         { settings.bytesPerRow },
-                        { settings.bytesPerRow = it ?: 16 }
+                        { settings.bytesPerRow = it ?: 0 }
                     )
                     .comment(HexBundle.message("settings.bytesPerRow.comment"))
             }

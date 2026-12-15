@@ -31,7 +31,7 @@ class HexSearchBar(
         margin = JBUI.insets(2, 4)
     }
     private val replaceField = JBTextField(20)
-    private val replaceLabel = JBLabel("").apply { font = JBUI.Fonts.smallFont() }
+    private val replaceLabel = JBLabel("").apply { font = ModernHexTheme.ideSmallFont() }
     private val replaceBtn = JButton("")
     private val replacePanel = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), JBUI.scale(2)))
 
@@ -62,7 +62,7 @@ class HexSearchBar(
             JBUI.Borders.empty(4, 8)
         )
 
-        statusLabel.font = JBUI.Fonts.smallFont()
+        statusLabel.font = ModernHexTheme.ideSmallFont()
         statusLabel.foreground = ModernHexTheme.offsetFg
 
         val topRow = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(6), JBUI.scale(2))).apply {

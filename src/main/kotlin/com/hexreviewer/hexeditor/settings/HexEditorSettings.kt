@@ -14,7 +14,7 @@ import com.intellij.openapi.components.Storage
 class HexEditorSettings : PersistentStateComponent<HexEditorSettings.State> {
 
     data class State(
-        var bytesPerRow: Int = 16,
+        var bytesPerRow: Int = 0,
         var defaultEncoding: String = "ASCII",
         var bigEndian: Boolean = false,
         var colorizeBytes: Boolean = true,

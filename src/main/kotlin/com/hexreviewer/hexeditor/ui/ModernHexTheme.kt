@@ -1,13 +1,16 @@
 package com.hexreviewer.hexeditor.ui
 
 import com.hexreviewer.hexeditor.structure.StructureColorCategory
+import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.JBUI
 import java.awt.*
+import java.awt.geom.RoundRectangle2D
 import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JToggleButton
+import javax.swing.UIManager
 import javax.swing.text.StyleContext
 
 object ModernHexTheme {
@@ -93,6 +96,15 @@ object ModernHexTheme {
     val caretMirrorBorder: Color
         get() = JBColor(Color(0x35, 0x74, 0xF0, 180), Color(0x54, 0x8A, 0xF7, 190))
 
+    val activePillBg: Color
+        get() = JBColor(Color(0xE8, 0xF0, 0xFE), Color(0x2E, 0x43, 0x6E))
+
+    val activePillFg: Color
+        get() = JBColor(Color(0x1D, 0x4E, 0xD8), Color.WHITE)
+
+    val activePillHintFg: Color
+        get() = JBColor(Color(0x35, 0x74, 0xF0), Color(0xB8, 0xCE, 0xFF))
+
     val matchBg: Color
         get() = JBColor(Color(0xFF, 0xD2, 0x4C, 125), Color(0x9E, 0x77, 0x1C, 150))
 
@@ -117,6 +129,47 @@ object ModernHexTheme {
         StructureColorCategory.TRAILER -> JBColor(Color(0xE0, 0x53, 0x4A, 140), Color(0xE5, 0x6B, 0x63, 160))
     }
 
+    /**
+     * Applies IntelliJ IDEA's exact configured text antialiasing (Subpixel LCD / Greyscale,
+     * LCD contrast, and fractional metrics) so custom-painted text matches native IDE controls.
+     */
+    fun setupTextAntialiasing(g2: Graphics2D) {
+        UISettings.setupAntialiasing(g2)
+    }
+
+    /**
+     * Applies crisp vector antialiasing for rounded rectangles, borders, and icons across HiDPI scales.
+     */
+    fun setupShapeAntialiasing(g2: Graphics2D) {
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
+    }
+
+    /**
+     * Returns the active IDE UI font (following Appearance settings and IDE's composite CJK fallback chain).
+     */
+    fun ideUiFont(bold: Boolean = false, sizeDelta: Float = 0f): Font {
+        val base = UIManager.getFont("Label.font") ?: JBUI.Fonts.label()
+        val style = if (bold) Font.BOLD else Font.PLAIN
+        val targetSize = (base.size2D + sizeDelta).coerceAtLeast(9f)
+        return base.deriveFont(style, targetSize)
+    }
+
+    /**
+     * Returns the active IDE menu font so popup menus match IntelliJ's native menus.
+     */
+    fun ideMenuFont(bold: Boolean = false): Font {
+        val base = UIManager.getFont("MenuItem.font") ?: UIManager.getFont("Label.font") ?: JBUI.Fonts.label()
+        val style = if (bold) Font.BOLD else Font.PLAIN
+        return base.deriveFont(style, base.size2D)
+    }
+
+    /**
+     * Returns a compact secondary UI font derived directly from the IDE UI font (1pt smaller),
+     * keeping the exact same family and fallback chain for both Latin and CJK text.
+     */
+    fun ideSmallFont(bold: Boolean = false): Font = ideUiFont(bold = bold, sizeDelta = -1f)
+
     fun editorMonoFont(sizeDelta: Int = 0): Font = editorMonoStyledFont(Font.PLAIN, sizeDelta)
 
     fun editorMonoBoldFont(sizeDelta: Int = 0): Font = editorMonoStyledFont(Font.BOLD, sizeDelta)
@@ -134,12 +187,24 @@ object ModernHexTheme {
         return if (logicalMono.canDisplay('中')) logicalMono else Font(Font.DIALOG, style, fontSize)
     }
 
+    /**
+     * Ensures [text] can be displayed without missing-glyph tofu while strictly preserving
+     * [preferred]'s font size and requested weight so Latin and CJK labels stay identical in size.
+     */
     fun fontForText(text: String, preferred: Font, bold: Boolean = false): Font {
-        if (text.isEmpty() || preferred.canDisplayUpTo(text) < 0) {
-            return preferred
+        val style = if (bold) Font.BOLD else (preferred.style and Font.BOLD)
+        val styledPreferred = if (preferred.style == style) preferred else preferred.deriveFont(style)
+        if (text.isEmpty() || styledPreferred.canDisplayUpTo(text) < 0) {
+            return styledPreferred
         }
-        val ui = JBUI.Fonts.label()
-        return if (bold) ui.asBold() else ui
+        val uiBase = UIManager.getFont("Label.font") ?: JBUI.Fonts.label()
+        val uiFallback = uiBase.deriveFont(style, preferred.size2D)
+        if (uiFallback.canDisplayUpTo(text) < 0) {
+            return uiFallback
+        }
+        return StyleContext.getDefaultStyleContext()
+            .getFont(Font.DIALOG, style, preferred.size)
+            .deriveFont(style, preferred.size2D)
     }
 }
 
@@ -152,7 +217,7 @@ class PillBadgeLabel(
 
     init {
         isOpaque = false
-        font = JBUI.Fonts.smallFont().asBold()
+        font = ModernHexTheme.ideSmallFont(bold = true)
         foreground = pillFg
         border = JBUI.Borders.empty(2, 8)
     }
@@ -163,18 +228,20 @@ class PillBadgeLabel(
         this.pillBorder = borderColor
         this.pillFg = fg
         this.foreground = fg
+        this.font = ModernHexTheme.fontForText(text, ModernHexTheme.ideSmallFont(bold = true), bold = true)
         repaint()
     }
 
     override fun paintComponent(g: Graphics) {
         val g2 = g.create() as Graphics2D
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            val arc = JBUI.scale(10)
+            ModernHexTheme.setupShapeAntialiasing(g2)
+            val arc = JBUI.scale(10).toDouble()
+            val shape = RoundRectangle2D.Double(0.5, 0.5, (width - 1).coerceAtLeast(0).toDouble(), (height - 1).coerceAtLeast(0).toDouble(), arc, arc)
             g2.color = pillBg
-            g2.fillRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.fill(shape)
             g2.color = pillBorder
-            g2.drawRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.draw(shape)
         } finally {
             g2.dispose()
         }
@@ -191,12 +258,13 @@ class IslandCardPanel(layout: LayoutManager = BorderLayout()) : JPanel(layout) {
     override fun paintComponent(g: Graphics) {
         val g2 = g.create() as Graphics2D
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            val arc = JBUI.scale(10)
+            ModernHexTheme.setupShapeAntialiasing(g2)
+            val arc = JBUI.scale(10).toDouble()
+            val shape = RoundRectangle2D.Double(0.5, 0.5, (width - 1).coerceAtLeast(0).toDouble(), (height - 1).coerceAtLeast(0).toDouble(), arc, arc)
             g2.color = ModernHexTheme.surfaceBg
-            g2.fillRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.fill(shape)
             g2.color = ModernHexTheme.hairlineBorder
-            g2.drawRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.draw(shape)
         } finally {
             g2.dispose()
         }
@@ -213,12 +281,13 @@ class ModernSegmentedTrack(layout: LayoutManager = GridLayout(1, 2, JBUI.scale(3
     override fun paintComponent(g: Graphics) {
         val g2 = g.create() as Graphics2D
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            val arc = JBUI.scale(9)
+            ModernHexTheme.setupShapeAntialiasing(g2)
+            val arc = JBUI.scale(9).toDouble()
+            val shape = RoundRectangle2D.Double(0.5, 0.5, (width - 1).coerceAtLeast(0).toDouble(), (height - 1).coerceAtLeast(0).toDouble(), arc, arc)
             g2.color = ModernHexTheme.headerBg
-            g2.fillRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.fill(shape)
             g2.color = ModernHexTheme.hairlineBorder
-            g2.drawRoundRect(0, 0, width - 1, height - 1, arc, arc)
+            g2.draw(shape)
         } finally {
             g2.dispose()
         }
@@ -239,14 +308,14 @@ class ModernSegmentedButton(
         isBorderPainted = false
         isRolloverEnabled = true
         cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        font = JBUI.Fonts.smallFont()
+        font = ModernHexTheme.ideSmallFont()
         border = JBUI.Borders.empty(5, 10)
         addChangeListener { repaint() }
     }
 
     fun currentFillColor(): Color? = when {
         isSelected && strongAccent -> ModernHexTheme.accentBlue
-        isSelected -> JBColor(Color(0xE8, 0xF0, 0xFE), Color(0x2E, 0x43, 0x6E))
+        isSelected -> ModernHexTheme.activePillBg
         model.isPressed -> ModernHexTheme.subtleDivider
         model.isRollover -> ModernHexTheme.rowHoverBg
         else -> null
@@ -254,15 +323,19 @@ class ModernSegmentedButton(
 
     fun currentTextColor(): Color = when {
         isSelected && strongAccent -> Color.WHITE
-        isSelected -> JBColor(Color(0x1D, 0x4E, 0xD8), Color.WHITE)
+        isSelected -> ModernHexTheme.activePillFg
         model.isRollover || model.isPressed -> ModernHexTheme.normalHexFg
         else -> ModernHexTheme.offsetFg
     }
 
+    internal fun resolvedFont(bold: Boolean = isSelected): Font {
+        val label = text ?: ""
+        return ModernHexTheme.fontForText(label, ModernHexTheme.ideSmallFont(bold = bold), bold = bold)
+    }
+
     override fun getPreferredSize(): Dimension {
         val label = text ?: ""
-        val baseFont = ModernHexTheme.fontForText(label, JBUI.Fonts.smallFont().asBold(), bold = true)
-        val fm = getFontMetrics(baseFont)
+        val fm = getFontMetrics(resolvedFont(bold = true))
         val ins = insets
         val w = fm.stringWidth(label) + ins.left + ins.right
         val h = maxOf(fm.height + ins.top + ins.bottom, JBUI.scale(26))
@@ -272,26 +345,26 @@ class ModernSegmentedButton(
     override fun paintComponent(g: Graphics) {
         val g2 = g.create() as Graphics2D
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-            val arc = JBUI.scale(7)
+            ModernHexTheme.setupShapeAntialiasing(g2)
+            val arc = JBUI.scale(7).toDouble()
+            val shape = RoundRectangle2D.Double(0.5, 0.5, (width - 1).coerceAtLeast(0).toDouble(), (height - 1).coerceAtLeast(0).toDouble(), arc, arc)
             val fill = currentFillColor()
             if (fill != null) {
                 g2.color = fill
-                g2.fillRoundRect(0, 0, width - 1, height - 1, arc, arc)
+                g2.fill(shape)
             }
             if (isSelected) {
                 g2.color = ModernHexTheme.accentBlue
-                g2.drawRoundRect(0, 0, width - 1, height - 1, arc, arc)
+                g2.draw(shape)
             } else if (model.isRollover || model.isPressed) {
                 g2.color = ModernHexTheme.hairlineBorder
-                g2.drawRoundRect(0, 0, width - 1, height - 1, arc, arc)
+                g2.draw(shape)
             }
 
             val label = text ?: ""
             if (label.isNotEmpty()) {
-                val baseFont = if (isSelected) JBUI.Fonts.smallFont().asBold() else JBUI.Fonts.smallFont()
-                g2.font = ModernHexTheme.fontForText(label, baseFont, bold = isSelected)
+                ModernHexTheme.setupTextAntialiasing(g2)
+                g2.font = resolvedFont(bold = isSelected)
                 g2.color = currentTextColor()
                 val fm = g2.fontMetrics
                 val textX = (width - fm.stringWidth(label)) / 2

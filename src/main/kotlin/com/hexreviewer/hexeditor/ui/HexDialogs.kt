@@ -59,7 +59,7 @@ class HexGoToOffsetDialog(
 
         c.gridx = 0; c.gridy = 2; c.gridwidth = 2
         panel.add(JBLabel(HexBundle.message("dialog.goto.hint", fileSize.toString(16).uppercase(), fileSize.toString())).apply {
-            font = JBUI.Fonts.smallFont()
+            font = ModernHexTheme.ideSmallFont()
             foreground = ModernHexTheme.offsetFg
         }, c)
 

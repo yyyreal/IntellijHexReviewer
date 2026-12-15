@@ -64,7 +64,7 @@ class HexBinaryDiffViewer(
     private val statsInsBadge = PillBadgeLabel("")
     private val statsDelBadge = PillBadgeLabel("")
     private val statusLabel = JBLabel("").apply {
-        font = JBUI.Fonts.smallFont()
+        font = ModernHexTheme.ideSmallFont()
         foreground = ModernHexTheme.offsetFg
     }
 
@@ -292,8 +292,8 @@ class HexBinaryDiffViewer(
         override fun paintComponent(g: Graphics) {
             val g2 = g.create() as Graphics2D
             try {
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+                ModernHexTheme.setupShapeAntialiasing(g2)
+                ModernHexTheme.setupTextAntialiasing(g2)
 
                 val mono = ModernHexTheme.editorMonoFont(-1)
                 g2.font = mono

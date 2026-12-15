@@ -41,7 +41,7 @@ class HexStatusBar(
             JBUI.Borders.empty(4, 10)
         )
 
-        val small = JBUI.Fonts.smallFont()
+        val small = ModernHexTheme.ideSmallFont()
         offsetLabel.font = small
         selectionLabel.font = small
         selectionLabel.foreground = ModernHexTheme.accentBlue

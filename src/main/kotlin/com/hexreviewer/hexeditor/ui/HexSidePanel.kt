@@ -1,20 +1,26 @@
 package com.hexreviewer.hexeditor.ui
 
 import com.hexreviewer.hexeditor.bookmarks.HexBookmark
+import com.hexreviewer.hexeditor.filetype.HexIcons
 import com.hexreviewer.hexeditor.i18n.HexBundle
 import com.hexreviewer.hexeditor.inspector.DataInspectorDecoder
 import com.hexreviewer.hexeditor.inspector.InspectedValue
 import com.hexreviewer.hexeditor.settings.HexEditorSettings
 import com.hexreviewer.hexeditor.strings.ExtractedString
 import com.hexreviewer.hexeditor.strings.StringEncoding
+import com.hexreviewer.hexeditor.structure.StructureColorCategory
+import com.hexreviewer.hexeditor.structure.StructureNode
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.table.JBTable
+import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import java.awt.*
 import java.awt.datatransfer.StringSelection
@@ -24,6 +30,10 @@ import javax.swing.*
 import javax.swing.event.DocumentEvent
 import javax.swing.table.AbstractTableModel
 import javax.swing.table.DefaultTableCellRenderer
+import javax.swing.tree.DefaultMutableTreeNode
+import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.TreePath
+import javax.swing.tree.TreeSelectionModel
 
 /**
  * Modern collapsible right-side tool drawer hosting Data Inspector, String Discovery, and Bookmarks.
@@ -35,16 +45,42 @@ class HexSidePanel(
     private val onCancelStringScan: () -> Unit,
     private val onAddBookmark: () -> Unit,
     private val onUpdateBookmark: (HexBookmark) -> Unit,
-    private val onDeleteBookmark: (String) -> Unit
+    private val onDeleteBookmark: (String) -> Unit,
+    private val onJumpToStructure: (offset: Long, length: Long) -> Unit = onJumpToRange,
+    private val onOpenIdeStructureWindow: (() -> Unit)? = null
 ) : JPanel(BorderLayout()) {
 
-    enum class Tab { INSPECTOR, STRINGS, BOOKMARKS }
+    enum class Tab { INSPECTOR, STRUCTURE, STRINGS, BOOKMARKS }
 
     private var currentTab: Tab = Tab.INSPECTOR
+    val activeTab: Tab get() = currentTab
     private val cardLayout = CardLayout()
     private val cardsPanel = JPanel(cardLayout).apply { isOpaque = false }
 
     private val tabButtons = LinkedHashMap<Tab, ModernSegmentedButton>()
+
+    // Structure state
+    private var structureRoot: StructureNode? = null
+    private val structureTreeModel = DefaultTreeModel(DefaultMutableTreeNode())
+    internal val structureTree = Tree(structureTreeModel)
+    internal val structureFilterField = JBTextField()
+    private val expandStructBtn = JButton(AllIcons.Actions.Expandall).apply {
+        isFocusable = false
+        margin = JBUI.insets(2, 4)
+    }
+    private val collapseStructBtn = JButton(AllIcons.Actions.Collapseall).apply {
+        isFocusable = false
+        margin = JBUI.insets(2, 4)
+    }
+    private val openIdeStructBtn = JButton(AllIcons.Toolwindows.ToolWindowStructure).apply {
+        isFocusable = false
+        margin = JBUI.insets(2, 4)
+    }
+    private val structureHintLabel = JBLabel("").apply {
+        font = ModernHexTheme.ideSmallFont()
+        foreground = ModernHexTheme.offsetFg
+    }
+    private var suppressingStructSelect = false
 
     // Data Inspector state
     var bigEndian: Boolean = HexEditorSettings.getInstance().state.bigEndian
@@ -55,7 +91,7 @@ class HexSidePanel(
     private val inspectorModel = InspectorTableModel()
     private val inspectorTable = JBTable(inspectorModel)
     private val inspectorHintLabel = JBLabel("").apply {
-        font = JBUI.Fonts.smallFont()
+        font = ModernHexTheme.ideSmallFont()
         foreground = ModernHexTheme.offsetFg
     }
 
@@ -70,7 +106,7 @@ class HexSidePanel(
     private val scanStringsBtn = JButton("", AllIcons.Actions.Find)
     private val cancelStringsBtn = JButton(AllIcons.Actions.Cancel).apply { isVisible = false }
     private val stringsStatusLabel = JBLabel("").apply {
-        font = JBUI.Fonts.smallFont()
+        font = ModernHexTheme.ideSmallFont()
         foreground = ModernHexTheme.offsetFg
     }
     private var stringsScanning = false
@@ -84,7 +120,7 @@ class HexSidePanel(
     private val bmSaveNoteBtn = JButton("")
     private val bmDeleteBtn = JButton(AllIcons.Actions.GC)
     private val bmAutoSaveHint = JBLabel("").apply {
-        font = JBUI.Fonts.smallFont()
+        font = ModernHexTheme.ideSmallFont()
         foreground = ModernHexTheme.offsetFg
     }
     private var selectedBookmark: HexBookmark? = null
@@ -95,7 +131,7 @@ class HexSidePanel(
     }.apply { isRepeats = false }
 
     init {
-        preferredSize = Dimension(JBUI.scale(340), JBUI.scale(400))
+        preferredSize = Dimension(JBUI.scale(360), JBUI.scale(400))
         minimumSize = Dimension(JBUI.scale(260), JBUI.scale(200))
         background = ModernHexTheme.surfaceBg
         border = BorderFactory.createMatteBorder(0, 1, 0, 0, ModernHexTheme.hairlineBorder)
@@ -103,6 +139,7 @@ class HexSidePanel(
         add(buildTabHeader(), BorderLayout.NORTH)
 
         cardsPanel.add(buildInspectorTab(), Tab.INSPECTOR.name)
+        cardsPanel.add(buildStructureTab(), Tab.STRUCTURE.name)
         cardsPanel.add(buildStringsTab(), Tab.STRINGS.name)
         cardsPanel.add(buildBookmarksTab(), Tab.BOOKMARKS.name)
         add(cardsPanel, BorderLayout.CENTER)
@@ -113,8 +150,17 @@ class HexSidePanel(
 
     fun refreshLocalizedTexts() {
         tabButtons[Tab.INSPECTOR]?.text = HexBundle.message("side.tab.inspector")
+        tabButtons[Tab.STRUCTURE]?.text = HexBundle.message("side.tab.structure")
         tabButtons[Tab.STRINGS]?.text = HexBundle.message("side.tab.strings")
         tabButtons[Tab.BOOKMARKS]?.text = HexBundle.message("side.tab.bookmarks")
+
+        structureFilterField.emptyText.text = HexBundle.message("side.structure.filter")
+        expandStructBtn.toolTipText = HexBundle.message("side.structure.expandAll")
+        collapseStructBtn.toolTipText = HexBundle.message("side.structure.collapseAll")
+        openIdeStructBtn.toolTipText = HexBundle.message("side.structure.openIdeWindow")
+        structureHintLabel.text = HexBundle.message("side.structure.hint")
+        structureTree.emptyText.text = HexBundle.message("structure.none")
+        structureTree.repaint()
 
         leBtn.text = HexBundle.message("side.inspector.le")
         beBtn.text = HexBundle.message("side.inspector.be")
@@ -185,6 +231,11 @@ class HexSidePanel(
         applyStringFilter()
     }
 
+    fun setStructureRoot(root: StructureNode?) {
+        structureRoot = root
+        rebuildStructureTree()
+    }
+
     fun setBookmarks(items: List<HexBookmark>) {
         val prevId = selectedBookmark?.id
         bookmarksListModel.clear()
@@ -207,15 +258,17 @@ class HexSidePanel(
                 JBUI.Borders.empty(6, 8)
             )
         }
-        val track = ModernSegmentedTrack(GridLayout(1, 3, JBUI.scale(3), 0))
+        val track = ModernSegmentedTrack(GridLayout(1, 4, JBUI.scale(3), 0))
         val group = ButtonGroup()
         val defs = listOf(
             Tab.INSPECTOR to HexBundle.message("side.tab.inspector"),
+            Tab.STRUCTURE to HexBundle.message("side.tab.structure"),
             Tab.STRINGS to HexBundle.message("side.tab.strings"),
             Tab.BOOKMARKS to HexBundle.message("side.tab.bookmarks")
         )
         for ((tab, title) in defs) {
             val btn = ModernSegmentedButton(title, selected = (tab == currentTab), strongAccent = false).apply {
+                border = JBUI.Borders.empty(5, 6)
                 addActionListener {
                     selectTab(tab)
                     track.repaint()
@@ -315,6 +368,222 @@ class HexSidePanel(
         return root
     }
 
+    private fun buildStructureTab(): JComponent {
+        val root = JPanel(BorderLayout(0, JBUI.scale(6))).apply {
+            isOpaque = false
+            border = JBUI.Borders.empty(8)
+        }
+
+        structureFilterField.document.addDocumentListener(object : DocumentAdapter() {
+            override fun textChanged(e: DocumentEvent) {
+                rebuildStructureTree()
+            }
+        })
+
+        expandStructBtn.addActionListener { expandStructureTree(expandAll = true) }
+        collapseStructBtn.addActionListener { collapseStructureTree() }
+        openIdeStructBtn.isVisible = onOpenIdeStructureWindow != null
+        openIdeStructBtn.addActionListener { onOpenIdeStructureWindow?.invoke() }
+
+        val btnBox = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(2), 0)).apply {
+            isOpaque = false
+            add(expandStructBtn)
+            add(collapseStructBtn)
+            if (onOpenIdeStructureWindow != null) {
+                add(openIdeStructBtn)
+            }
+        }
+        val topBar = JPanel(BorderLayout(JBUI.scale(4), 0)).apply {
+            isOpaque = false
+            add(structureFilterField, BorderLayout.CENTER)
+            add(btnBox, BorderLayout.EAST)
+        }
+
+        structureTree.selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
+        structureTree.isRootVisible = false
+        structureTree.showsRootHandles = true
+        structureTree.rowHeight = JBUI.scale(24)
+        structureTree.cellRenderer = object : ColoredTreeCellRenderer() {
+            override fun customizeCellRenderer(
+                tree: JTree,
+                value: Any?,
+                selected: Boolean,
+                expanded: Boolean,
+                leaf: Boolean,
+                row: Int,
+                hasFocus: Boolean
+            ) {
+                val node = (value as? DefaultMutableTreeNode)?.userObject as? StructureNode ?: return
+                icon = structureIconFor(node.category)
+                val nameAttrs = if (node.children.isNotEmpty()) {
+                    SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
+                } else {
+                    SimpleTextAttributes.REGULAR_ATTRIBUTES
+                }
+                append(node.name, nameAttrs)
+
+                val rangeText = if (node.length > 0L) {
+                    val startHex = "0x${node.offset.toString(16).uppercase()}"
+                    val endHex = "0x${(node.offset + node.length - 1L).coerceAtLeast(node.offset).toString(16).uppercase()}"
+                    "[$startHex..$endHex]"
+                } else {
+                    "[0x${node.offset.toString(16).uppercase()}]"
+                }
+                val suffix = if (node.detail.isNotBlank()) "  ${node.detail}  $rangeText" else "  $rangeText"
+                append(suffix, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+            }
+        }
+
+        structureTree.addTreeSelectionListener {
+            if (suppressingStructSelect) return@addTreeSelectionListener
+            val node = (structureTree.lastSelectedPathComponent as? DefaultMutableTreeNode)?.userObject as? StructureNode
+                ?: return@addTreeSelectionListener
+            onJumpToStructure(node.offset, node.length)
+        }
+
+        structureTree.addMouseListener(object : MouseAdapter() {
+            override fun mouseClicked(e: MouseEvent) {
+                val path = structureTree.getPathForLocation(e.x, e.y) ?: return
+                structureTree.selectionPath = path
+                val node = (path.lastPathComponent as? DefaultMutableTreeNode)?.userObject as? StructureNode ?: return
+                if (SwingUtilities.isRightMouseButton(e)) {
+                    ModernHexPopupMenu.showAt(
+                        project = null,
+                        invoker = structureTree,
+                        x = e.x,
+                        y = e.y,
+                        items = buildStructureContextMenuItems(node)
+                    )
+                }
+            }
+        })
+
+        root.add(topBar, BorderLayout.NORTH)
+        root.add(JBScrollPane(structureTree), BorderLayout.CENTER)
+        root.add(structureHintLabel, BorderLayout.SOUTH)
+        return root
+    }
+
+    internal fun buildStructureContextMenuItems(node: StructureNode): List<ModernHexMenuItem> {
+        val summary = buildString {
+            append(node.name)
+            if (node.detail.isNotBlank()) append(": ").append(node.detail)
+            append(" (0x").append(node.offset.toString(16).uppercase())
+            if (node.length > 0L) append(", ").append(node.length).append(" B")
+            append(")")
+        }
+        return listOf(
+            ModernHexMenuItem(
+                text = HexBundle.message("side.structure.menu.jump"),
+                icon = AllIcons.Actions.Forward,
+                hint = "0x${node.offset.toString(16).uppercase()}",
+                onAction = { onJumpToStructure(node.offset, node.length) }
+            ),
+            ModernHexMenuItem(
+                text = HexBundle.message("side.structure.menu.copy"),
+                icon = AllIcons.Actions.Copy,
+                onAction = { CopyPasteManager.getInstance().setContents(StringSelection(summary)) }
+            )
+        )
+    }
+
+    private fun rebuildStructureTree() {
+        val root = structureRoot
+        val query = structureFilterField.text.trim()
+        suppressingStructSelect = true
+        try {
+            if (root == null) {
+                structureTree.isRootVisible = false
+                structureTreeModel.setRoot(DefaultMutableTreeNode())
+                structureTreeModel.reload()
+                return
+            }
+            val built = buildFilteredTreeNode(root, query)
+            if (built == null) {
+                structureTree.isRootVisible = false
+                structureTreeModel.setRoot(DefaultMutableTreeNode())
+                structureTreeModel.reload()
+                return
+            }
+            structureTree.isRootVisible = true
+            structureTreeModel.setRoot(built)
+            structureTreeModel.reload()
+            if (query.isNotEmpty()) {
+                expandStructureTree(expandAll = true)
+            } else {
+                expandStructureTree(expandAll = false)
+            }
+        } finally {
+            suppressingStructSelect = false
+        }
+    }
+
+    private fun buildFilteredTreeNode(node: StructureNode, query: String): DefaultMutableTreeNode? {
+        val selfMatches = query.isEmpty() ||
+            node.name.contains(query, ignoreCase = true) ||
+            node.detail.contains(query, ignoreCase = true)
+
+        val childNodes = ArrayList<DefaultMutableTreeNode>()
+        for (child in node.children) {
+            val childTree = if (selfMatches && query.isEmpty()) {
+                buildFilteredTreeNode(child, "")
+            } else if (selfMatches) {
+                // Keep all children when parent container matches filter
+                buildFilteredTreeNode(child, "")
+            } else {
+                buildFilteredTreeNode(child, query)
+            }
+            if (childTree != null) {
+                childNodes.add(childTree)
+            }
+        }
+
+        if (!selfMatches && childNodes.isEmpty()) return null
+        val treeNode = DefaultMutableTreeNode(node)
+        for (c in childNodes) treeNode.add(c)
+        return treeNode
+    }
+
+    private fun expandStructureTree(expandAll: Boolean) {
+        val rootNode = structureTreeModel.root as? DefaultMutableTreeNode ?: return
+        if (rootNode.userObject !is StructureNode) return
+        val rootPath = TreePath(rootNode)
+        structureTree.expandPath(rootPath)
+        if (expandAll) {
+            var row = 0
+            while (row < structureTree.rowCount && row < 2000) {
+                structureTree.expandRow(row)
+                row++
+            }
+        } else {
+            // Expand root and first non-leaf child (e.g. PNG -> Chunk: IHDR) so key fields are visible immediately
+            for (i in 0 until rootNode.childCount) {
+                val child = rootNode.getChildAt(i) as? DefaultMutableTreeNode ?: continue
+                if (child.childCount > 0) {
+                    structureTree.expandPath(rootPath.pathByAddingChild(child))
+                    break
+                }
+            }
+        }
+    }
+
+    private fun collapseStructureTree() {
+        val rootNode = structureTreeModel.root as? DefaultMutableTreeNode ?: return
+        if (rootNode.userObject !is StructureNode) return
+        for (row in structureTree.rowCount - 1 downTo 1) {
+            structureTree.collapseRow(row)
+        }
+    }
+
+    private fun structureIconFor(category: StructureColorCategory): Icon = when (category) {
+        StructureColorCategory.HEADER -> HexIcons.HEX_EXEC
+        StructureColorCategory.TABLE -> AllIcons.Nodes.DataTables
+        StructureColorCategory.PAYLOAD -> HexIcons.HEX_DATA
+        StructureColorCategory.STRING_OR_RESOURCE -> AllIcons.Nodes.ResourceBundle
+        StructureColorCategory.TRAILER -> AllIcons.Nodes.Tag
+        StructureColorCategory.METADATA -> AllIcons.Nodes.Property
+    }
+
     private fun buildStringsTab(): JComponent {
         val root = JPanel(BorderLayout(0, JBUI.scale(6))).apply {
             isOpaque = false
@@ -364,18 +633,21 @@ class HexSidePanel(
 
         stringsTable.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
+                val rowAtPoint = stringsTable.rowAtPoint(e.point)
+                if (rowAtPoint in filteredStrings.indices) {
+                    stringsTable.setRowSelectionInterval(rowAtPoint, rowAtPoint)
+                }
                 val row = stringsTable.selectedRow
                 if (row !in filteredStrings.indices) return
                 val item = filteredStrings[row]
                 if (SwingUtilities.isRightMouseButton(e)) {
-                    val menu = JPopupMenu()
-                    menu.add(HexBundle.message("side.strings.menu.copy")).addActionListener {
-                        CopyPasteManager.getInstance().setContents(StringSelection(item.text))
-                    }
-                    menu.add(HexBundle.message("side.strings.menu.jump")).addActionListener {
-                        onJumpToRange(item.offset, item.byteLength.toLong())
-                    }
-                    menu.show(stringsTable, e.x, e.y)
+                    ModernHexPopupMenu.showAt(
+                        project = null,
+                        invoker = stringsTable,
+                        x = e.x,
+                        y = e.y,
+                        items = buildStringsContextMenuItems(item)
+                    )
                 } else {
                     onJumpToRange(item.offset, item.byteLength.toLong())
                 }
@@ -387,6 +659,24 @@ class HexSidePanel(
         root.add(stringsStatusLabel, BorderLayout.SOUTH)
         return root
     }
+
+    internal fun buildStringsContextMenuItems(item: ExtractedString): List<ModernHexMenuItem> = listOf(
+        ModernHexMenuItem(
+            text = HexBundle.message("side.strings.menu.copy"),
+            icon = AllIcons.Actions.Copy,
+            onAction = {
+                CopyPasteManager.getInstance().setContents(StringSelection(item.text))
+            }
+        ),
+        ModernHexMenuItem(
+            text = HexBundle.message("side.strings.menu.jump"),
+            icon = AllIcons.Actions.Forward,
+            hint = "0x${item.offset.toString(16).uppercase()}",
+            onAction = {
+                onJumpToRange(item.offset, item.byteLength.toLong())
+            }
+        )
+    )
 
     private fun applyStringFilter() {
         val q = stringFilterField.text.trim()

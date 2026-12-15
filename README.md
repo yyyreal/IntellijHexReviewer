@@ -1,7 +1,7 @@
 # Modern Hex Editor (`IntellijHexReviewer`)
 
 **Developer / 开发者:** Yangyang Real  
-**Current Version / 当前版本:** `1.0.2` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
+**Current Version / 当前版本:** `1.1.0` (see [VERSIONING.md](VERSIONING.md) & [CHANGELOG.md](CHANGELOG.md))  
 **License / 开源协议:** [Apache License 2.0](LICENSE) (with [NOTICE](NOTICE))  
 **Supported IDEs / 兼容 IDE:** JetBrains IDEs `2025.1+` (IntelliJ IDEA, CLion, PyCharm, Rider, GoLand, WebStorm, RustRover, Android Studio)
 
@@ -18,7 +18,7 @@
 - **Fast Search & Replace (`Ctrl+F`, `F3` / `Shift+F3`)**: Hex with byte/nibble wildcards (`FF ?? CD`, `F?`), ASCII, UTF-8, and UTF-16 LE/BE powered by a streaming Boyer-Moore-Horspool search engine.
 - **Symmetric Real-Time Data Inspector**: Mutually highlighted **Little Endian (LE) / Big Endian (BE)** switch, symmetric block inspection regardless of drag direction, 15+ types (Binary, Octal, Int/UInt 8–64, Float 32/64, Unix Time32, ASCII, UTF-8/16, ULEB128/SLEB128), and double-click inline value editing.
 - **String Discovery & Persistent Bookmarks (`Ctrl+B`)**: Cancelable multi-encoding string scanner and color-tagged project bookmarks (`modernHexEditorBookmarks.xml`) with auto-saving notes.
-- **10 Built-in Binary Structure Parsers**: Integrated into the IDE **Structure** tool window with canvas highlights for **PNG**, **ZIP/JAR/APK**, **Java `.class`**, **PE (`.exe`/`.dll`)**, **ELF**, **Mach-O / Fat**, **PDF**, **WebAssembly (`.wasm`)**, **ISO 9660**, and **Windows Minidump (`.dmp`)**.
+- **10 Built-in Binary Structure Parsers**: Browse parsed trees directly in the embedded right-side **Structure** tab (one-click via the toolbar format badge) or the IDE **Structure** tool window (`Alt+7`), with live filtering and canvas highlights for **PNG**, **ZIP/JAR/APK**, **Java `.class`**, **PE (`.exe`/`.dll`)**, **ELF**, **Mach-O / Fat**, **PDF**, **WebAssembly (`.wasm`)**, **ISO 9660**, and **Windows Minidump (`.dmp`)**.
 - **Two-Pane Binary Compare & Developer Export**: Synchronized Diff view + Copy As C, Java, Kotlin, Python, Go arrays, Hex Dump, Base64, and validated paste preview.
 
 ---
@@ -34,7 +34,7 @@
 - **高速查找替换（`Ctrl+F`）**：支持字节与半字节通配符（如 `FF ?? CD`、`F?`）及 ASCII / UTF-8 / UTF-16 LE/BE 后台流式搜索与批量替换。
 - **实时数据解析器（对称选区 & 互斥端序高亮）**：`小端序 (LE)` / `大端序 (BE)` 分段互斥高亮切换，鼠标左向右或右向左拖动均按选区起始偏移对称解码，支持 15+ 种数据类型与双击原地修改回写。
 - **字符串扫描与持久化书签（`Ctrl+B`）**：异步扫描多编码字符串并一键定位，支持彩色命名书签与备注自动保存。
-- **内置 10 种二进制格式结构树**：接入 IDE **Structure** 工具窗口并在画布高亮标注 **PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660、Windows Minidump**。
+- **内置 10 种二进制格式结构树**：支持在插件右侧内置 **结构** 页签（点击左上角格式胶囊一键直达）或 IDE **Structure** 工具窗口（`Alt+7`）中实时筛选浏览并在画布高亮标注 **PNG、ZIP/JAR/APK、Java Class、PE、ELF、Mach-O、PDF、WebAssembly、ISO 9660、Windows Minidump**。
 - **双窗格二进制对比与代码级复制**：提供基于 Myers 对齐的 Diff 对比工具，并支持导出为 C/Java/Kotlin/Python/Go 数组、Hex Dump、Base64 及安全粘贴预览。
 
 ---
@@ -49,7 +49,7 @@
 .\gradlew.bat signPlugin publishPlugin --no-watch-fs
 ```
 
-Local installation from disk: **Settings | Plugins | ⚙ | Install Plugin from Disk...** -> `build/distributions/IntellijHexReviewer-1.0.2.zip`.
+Local installation from disk: **Settings | Plugins | ⚙ | Install Plugin from Disk...** -> `build/distributions/IntellijHexReviewer-1.1.0.zip`.
 
 ---
 

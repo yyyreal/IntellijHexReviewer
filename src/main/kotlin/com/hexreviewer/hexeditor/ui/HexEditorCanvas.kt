@@ -310,7 +310,13 @@ class HexEditorCanvas(
     }
 
     private fun recomputeScrollMetrics() {
+        val oldBpr = effectiveBytesPerRow.coerceAtLeast(1)
+        val topOffset = firstVisibleRow * oldBpr
         updateMetrics()
+        val newBpr = effectiveBytesPerRow.coerceAtLeast(1)
+        if (newBpr != oldBpr && firstVisibleRow > 0L) {
+            firstVisibleRow = topOffset / newBpr
+        }
         val maxFirst = maxFirstVisibleRow()
         if (firstVisibleRow > maxFirst) firstVisibleRow = maxFirst
         syncScrollBarFromFirstRow()
@@ -367,14 +373,24 @@ class HexEditorCanvas(
         effectiveBytesPerRow = if (configuredBytesPerRow > 0) {
             configuredBytesPerRow
         } else {
-            val avail = (renderArea.width - hexColX - JBUI.scale(48)).coerceAtLeast(300)
-            val perByte = hexByteWidth + charWidth + 2
-            val candidate = (avail / perByte).coerceIn(8, 32)
-            when {
-                candidate >= 32 -> 32
-                candidate >= 24 -> 24
-                candidate >= 16 -> 16
-                else -> 8
+            val viewWidth = renderArea.width
+            if (viewWidth <= 0) {
+                16
+            } else {
+                val dividerAndGap = JBUI.scale(8) + JBUI.scale(14)
+                val rightPadding = JBUI.scale(16)
+                fun requiredWidth(cols: Int): Int {
+                    val groups = (cols - 1) / 8
+                    val hexW = cols * hexByteWidth + groups * hexGroupGap
+                    val asciiW = cols * charWidth
+                    return hexColX + hexW + dividerAndGap + asciiW + rightPadding
+                }
+                when {
+                    requiredWidth(32) <= viewWidth -> 32
+                    requiredWidth(24) <= viewWidth -> 24
+                    requiredWidth(16) <= viewWidth -> 16
+                    else -> 8
+                }
             }
         }
 
@@ -715,8 +731,8 @@ class HexEditorCanvas(
         override fun paintComponent(g: Graphics) {
             val g2 = g.create() as Graphics2D
             try {
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+                ModernHexTheme.setupShapeAntialiasing(g2)
+                ModernHexTheme.setupTextAntialiasing(g2)
 
                 updateMetrics()
                 val mono = ModernHexTheme.editorMonoFont()
